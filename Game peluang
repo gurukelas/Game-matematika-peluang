@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petualangan Peluang - Game Edukasi Kelas 6</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#3B82F6', // Blue
+                        secondary: '#F59E0B', // Yellow/Orange
+                        success: '#10B981', // Green
+                        danger: '#EF4444', // Red
+                        darkbg: '#1F2937', // Dark Gray
+                    },
+                    fontFamily: {
+                        sans: ['"Comic Sans MS"', 'Nunito', 'Inter', 'sans-serif'],
+                    },
+                    animation: {
+                        'spin-slow': 'spin 3s linear infinite',
+                        'bounce-slight': 'bounce 2s infinite',
+                        'wiggle': 'wiggle 1s ease-in-out infinite',
+                        'pulse-fast': 'pulse 1s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    },
+                    keyframes: {
+                        wiggle: {
+                            '0%, 100%': { transform: 'rotate(-3deg)' },
+                            '50%': { transform: 'rotate(3deg)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Custom Styles for better UI/UX */
+        body {
+            transition: background-color 0.3s, color 0.3s;
+            overflow-x: hidden;
+            background-color: #E0F2FE; /* Sky blue light */
+        }
+        .dark body {
+            background-color: #111827; /* Gray 900 */
+            color: #F3F4F6;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(10px);
+            border: 4px solid #ffffff;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .dark .glass-panel {
+            background: rgba(31, 41, 55, 0.85);
+            border-color: #374151;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+
+        .btn {
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:active {
+            transform: scale(0.95);
+        }
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: -50%; left: -50%; width: 200%; height: 200%;
+            background: rgba(255,255,255,0.2);
+            transform: rotate(45deg);
+            transition: 0.5s;
+            opacity: 0;
+        }
+        .btn:hover::after {
+            left: 100%;
+            opacity: 1;
+        }
+
+        .card {
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+        .card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        .slide-up { animation: slideUp 0.5s ease-out; }
+        .zoom-in { animation: zoomIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .shake-err { animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both; }
+        
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        @keyframes zoomIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        /* Confetti Canvas */
+        #confetti-canvas {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none; z-index: 100;
+        }
+
+        /* Spinner & Dice Canvas */
+        .game-canvas {
+            width: 100%; max-width: 300px;
+            aspect-ratio: 1;
+            margin: 0 auto;
+            display: block;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body class="text-gray-800 font-sans min-h-screen flex flex-col selection:bg-blue-300">
+
+    <!-- Canvas for Confetti Effects -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- MAIN MENU SCREEN -->
+    <div id="screen-menu" class="screen flex-1 flex flex-col items-center justify-center p-4 min-h-screen">
+        <div class="glass-panel rounded-3xl p-8 max-w-lg w-full text-center relative slide-up">
+            <!-- Decorative Icons -->
+            <div class="absolute -top-6 -left-6 text-5xl animate-bounce-slight">🎲</div>
+            <div class="absolute -bottom-6 -right-6 text-5xl animate-bounce-slight" style="animation-delay: 1s;">🪙</div>
+            
+            <!-- Logo Game Custom dari Google Drive -->
+            <img src="https://drive.google.com/uc?export=view&id=11LQQJYZOkrgWNrLDVYvhgtZyL4dERvMM" alt="Logo Petualangan Peluang" class="w-64 md:w-80 mx-auto mb-2 drop-shadow-2xl hover:scale-105 transition-transform duration-300" onerror="this.onerror=null; this.src='https://placehold.co/400x200/E0F2FE/3B82F6?text=Petualangan+Peluang';">
+            
+            <h1 class="sr-only">
+                PETUALANGAN PELUANG
+            </h1>
+            <p class="text-lg font-medium text-gray-600 dark:text-gray-300 mb-8 italic mt-4">
+                "Tebak, Hitung, dan Menangkan Peluang!"
+            </p>
+
+            <div class="space-y-4 flex flex-col items-center">
+                <button onclick="startGame()" class="btn bg-success text-white text-xl font-bold py-4 px-8 rounded-full shadow-lg w-full max-w-sm hover:bg-green-500 border-b-4 border-green-700">
+                    ▶ Mulai Bermain
+                </button>
+                <div class="grid grid-cols-2 gap-4 w-full max-w-sm">
+                    <button onclick="showScreen('screen-howto')" class="btn bg-blue-500 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:bg-blue-400 border-b-4 border-blue-700">
+                        📖 Cara Bermain
+                    </button>
+                    <button onclick="showScreen('screen-highscores')" class="btn bg-purple-500 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:bg-purple-400 border-b-4 border-purple-700">
+                        🏆 Skor
+                    </button>
+                    <button onclick="showScreen('screen-settings')" class="btn bg-gray-500 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:bg-gray-400 border-b-4 border-gray-700">
+                        ⚙ Pengaturan
+                    </button>
+                    <button onclick="toggleMusicBtn()" id="btn-music-main" class="btn bg-pink-500 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:bg-pink-400 border-b-4 border-pink-700">
+                        🎵 Musik ON
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mascot Intro -->
+            <div class="mt-8 flex items-center justify-center space-x-3 bg-blue-50 dark:bg-gray-800 p-3 rounded-2xl border-2 border-blue-200">
+                <span class="text-4xl animate-wiggle">🤖</span>
+                <p class="text-left text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    Halo! Aku Robo-Mat. <br>Siap belajar peluang bersamaku?
+                </p>
+            </div>
+            
+            <button onclick="showDashboardLogin()" class="mt-6 text-xs text-gray-400 hover:text-gray-600 underline">Masuk sebagai Guru</button>
+        </div>
+    </div>
+
+    <!-- HOW TO PLAY SCREEN -->
+    <div id="screen-howto" class="screen hidden flex-1 flex flex-col items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-6 md:p-8 max-w-2xl w-full slide-up">
+            <h2 class="text-3xl font-bold text-center text-primary mb-6">📖 Cara Bermain</h2>
+            <div class="space-y-4 text-gray-700 dark:text-gray-300 text-lg leading-relaxed">
+                <div class="flex items-start"><span class="text-2xl mr-3">1️⃣</span><p>Kamu adalah petualang yang harus menyelesaikan **7 Level** Peluang.</p></div>
+                <div class="flex items-start"><span class="text-2xl mr-3">2️⃣</span><p>Amati gambar, dadu, koin, atau soal cerita, lalu pilih jawaban yang paling tepat.</p></div>
+                <div class="flex items-start"><span class="text-2xl mr-3">3️⃣</span><p>Kamu punya **30 detik** untuk setiap soal. Jawab cepat untuk mendapat poin bonus (+5)! Jawaban benar bernilai +10 poin.</p></div>
+                <div class="flex items-start"><span class="text-2xl mr-3">4️⃣</span><p>Hati-hati! Kamu hanya punya **3 Nyawa** (❤️❤️❤️). Jika salah atau waktu habis, nyawa berkurang.</p></div>
+                <div class="flex items-start"><span class="text-2xl mr-3">5️⃣</span><p>Selesaikan Boss Level untuk mendapatkan Piala Emas! 🏆</p></div>
+            </div>
+            <div class="mt-8 flex justify-center">
+                <button onclick="showScreen('screen-menu')" class="btn bg-danger text-white font-bold py-3 px-8 rounded-full shadow-md hover:bg-red-500 border-b-4 border-red-700 text-lg">
+                    🔙 Kembali
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HIGHSCORES SCREEN -->
+    <div id="screen-highscores" class="screen hidden flex-1 flex flex-col items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-6 md:p-8 max-w-md w-full slide-up">
+            <h2 class="text-3xl font-bold text-center text-secondary mb-6">🏆 Skor Tertinggi</h2>
+            <div class="bg-white dark:bg-gray-800 rounded-xl p-4 shadow-inner mb-6">
+                <ol id="highscore-list" class="space-y-3 text-lg font-bold text-gray-700 dark:text-gray-200">
+                    <!-- Injected via JS -->
+                </ol>
+            </div>
+            <div class="flex justify-center">
+                <button onclick="showScreen('screen-menu')" class="btn bg-gray-500 text-white font-bold py-3 px-8 rounded-full shadow-md hover:bg-gray-400 border-b-4 border-gray-700 text-lg">
+                    🔙 Kembali
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SETTINGS SCREEN -->
+    <div id="screen-settings" class="screen hidden flex-1 flex flex-col items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-6 md:p-8 max-w-md w-full slide-up">
+            <h2 class="text-3xl font-bold text-center text-gray-700 dark:text-white mb-6">⚙ Pengaturan</h2>
+            <div class="space-y-6">
+                <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-xl shadow">
+                    <span class="text-lg font-bold">Mode Gelap</span>
+                    <button onclick="toggleDarkMode()" class="text-3xl btn p-2 rounded-lg bg-gray-200 dark:bg-gray-700">🌙</button>
+                </div>
+                <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-xl shadow">
+                    <span class="text-lg font-bold">Layar Penuh</span>
+                    <button onclick="toggleFullScreen()" class="text-3xl btn p-2 rounded-lg bg-blue-200 dark:bg-blue-700">🔲</button>
+                </div>
+                <div class="flex justify-between items-center bg-white dark:bg-gray-800 p-4 rounded-xl shadow">
+                    <span class="text-lg font-bold">Hapus Data Saya</span>
+                    <button onclick="resetMyData()" class="btn bg-red-500 text-white font-bold py-2 px-4 rounded-lg">Reset</button>
+                </div>
+            </div>
+            <div class="mt-8 flex justify-center">
+                <button onclick="showScreen('screen-menu')" class="btn bg-primary text-white font-bold py-3 px-8 rounded-full shadow-md hover:bg-blue-400 border-b-4 border-blue-700 text-lg">
+                    🔙 Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEACHER DASHBOARD LOGIN -->
+    <div id="screen-teacher-login" class="screen hidden flex-1 flex flex-col items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-8 max-w-sm w-full slide-up text-center">
+            <h2 class="text-2xl font-bold text-primary mb-4">Dashboard Guru</h2>
+            <p class="text-gray-600 dark:text-gray-300 mb-4 text-sm">Masukkan password untuk akses data siswa.</p>
+            <input type="password" id="teacher-password" class="w-full p-3 border-2 border-gray-300 rounded-xl mb-4 text-center text-lg focus:outline-none focus:border-primary text-black" placeholder="Password">
+            <div class="flex space-x-2">
+                <button onclick="showScreen('screen-menu')" class="btn bg-gray-400 text-white font-bold py-2 px-4 rounded-xl flex-1">Batal</button>
+                <button onclick="loginTeacher()" class="btn bg-success text-white font-bold py-2 px-4 rounded-xl flex-1 border-b-4 border-green-700">Masuk</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEACHER DASHBOARD -->
+    <div id="screen-teacher-dashboard" class="screen hidden flex-1 flex flex-col p-4 w-full max-w-4xl mx-auto">
+        <div class="glass-panel rounded-3xl p-6 w-full slide-up h-full flex flex-col">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-2xl md:text-3xl font-bold text-primary">📊 Dashboard Evaluasi</h2>
+                <button onclick="showScreen('screen-menu')" class="btn bg-gray-500 text-white font-bold py-2 px-4 rounded-xl">Keluar</button>
+            </div>
+            
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-blue-100 dark:bg-blue-900 p-4 rounded-xl text-center shadow">
+                    <div class="text-sm text-gray-600 dark:text-gray-300">Total Dimainkan</div>
+                    <div id="stat-total-games" class="text-3xl font-bold text-blue-700 dark:text-blue-300">0</div>
+                </div>
+                <div class="bg-green-100 dark:bg-green-900 p-4 rounded-xl text-center shadow">
+                    <div class="text-sm text-gray-600 dark:text-gray-300">Jawaban Benar</div>
+                    <div id="stat-correct" class="text-3xl font-bold text-green-700 dark:text-green-300">0</div>
+                </div>
+                <div class="bg-red-100 dark:bg-red-900 p-4 rounded-xl text-center shadow">
+                    <div class="text-sm text-gray-600 dark:text-gray-300">Jawaban Salah</div>
+                    <div id="stat-wrong" class="text-3xl font-bold text-red-700 dark:text-red-300">0</div>
+                </div>
+                <div class="bg-yellow-100 dark:bg-yellow-900 p-4 rounded-xl text-center shadow">
+                    <div class="text-sm text-gray-600 dark:text-gray-300">Rata-rata Benar</div>
+                    <div id="stat-percentage" class="text-3xl font-bold text-yellow-700 dark:text-yellow-300">0%</div>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-auto bg-white dark:bg-gray-800 rounded-xl shadow-inner p-4 mb-6">
+                <table class="w-full text-left text-sm">
+                    <thead>
+                        <tr class="border-b-2 border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300">
+                            <th class="p-2">Waktu</th>
+                            <th class="p-2">Skor Akhir</th>
+                            <th class="p-2">Level Tercapai</th>
+                            <th class="p-2">Benar/Salah</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teacher-log-table" class="text-gray-600 dark:text-gray-400">
+                        <!-- Injected via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="flex justify-between">
+                <button onclick="resetGlobalData()" class="btn bg-danger text-white font-bold py-2 px-6 rounded-xl hover:bg-red-600">Hapus Semua Data</button>
+                <button onclick="exportCSV()" class="btn bg-success text-white font-bold py-2 px-6 rounded-xl hover:bg-green-600">📥 Ekspor CSV</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAME UI SCREEN -->
+    <div id="screen-game" class="screen hidden flex-1 flex-col w-full max-w-3xl mx-auto p-2 md:p-4">
+        
+        <!-- Header: Stats -->
+        <div class="glass-panel rounded-2xl p-3 mb-4 flex justify-between items-center slide-up">
+            <div class="flex flex-col">
+                <span class="text-xs font-bold text-gray-500 uppercase">Level <span id="ui-level" class="text-primary text-lg">1</span></span>
+                <span class="text-xs font-bold text-gray-500 uppercase">Skor <span id="ui-score" class="text-secondary text-lg">0</span></span>
+            </div>
+            
+            <!-- Timer Bar -->
+            <div class="flex-1 mx-4 max-w-xs">
+                <div class="flex justify-between text-xs font-bold mb-1">
+                    <span>Waktu</span>
+                    <span id="ui-timer-text">30s</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3 dark:bg-gray-700 overflow-hidden relative">
+                    <div id="ui-timer-bar" class="bg-primary h-3 rounded-full transition-all ease-linear" style="width: 100%;"></div>
+                </div>
+            </div>
+
+            <!-- Lives -->
+            <div id="ui-lives" class="flex space-x-1 text-2xl drop-shadow-sm">
+                ❤️ ❤️ ❤️
+            </div>
+        </div>
+
+        <!-- Progress Bar (Overall Game) -->
+        <div class="w-full bg-gray-300 dark:bg-gray-700 rounded-full h-2 mb-4 overflow-hidden">
+             <div id="ui-progress" class="bg-success h-2 rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+
+        <!-- Main Game Area -->
+        <div class="glass-panel flex-1 rounded-3xl p-4 md:p-6 flex flex-col items-center justify-center relative shadow-lg zoom-in" id="game-card">
+            
+            <!-- Level Title & Info -->
+            <h3 id="game-level-title" class="text-xl md:text-2xl font-bold text-center text-primary mb-2">Kenali Peluang</h3>
+            <p id="game-question" class="text-lg md:text-xl text-center text-gray-800 dark:text-gray-100 font-semibold mb-6">
+                <!-- Question injected here -->
+            </p>
+
+            <!-- Media Area (Canvas/Icons for Mini Games) -->
+            <div id="game-media-container" class="w-full flex justify-center items-center mb-6 min-h-[150px]">
+                <canvas id="game-canvas" class="game-canvas hidden"></canvas>
+                <div id="game-html-media" class="text-6xl flex space-x-4 flex-wrap justify-center">
+                    <!-- HTML based media like emojis injected here -->
+                </div>
+            </div>
+
+            <!-- Options Grid -->
+            <div id="game-options" class="grid grid-cols-2 gap-4 w-full max-w-md">
+                <!-- Options injected via JS -->
+            </div>
+
+        </div>
+
+        <!-- Footer Mascot -->
+        <div class="mt-4 flex items-center bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-200 dark:border-gray-700 slide-up">
+            <span class="text-4xl mr-3" id="mascot-face">🤖</span>
+            <div class="flex-1">
+                <p id="mascot-text" class="text-sm font-bold text-gray-700 dark:text-gray-300">
+                    Ayo amati pertanyaannya, kamu pasti bisa!
+                </p>
+            </div>
+            <!-- Pause/Resume Button -->
+            <button onclick="togglePause()" id="btn-pause" class="btn bg-gray-200 dark:bg-gray-600 p-2 rounded-xl hover:bg-gray-300">⏸️</button>
+            <button onclick="quitGamePrompt()" class="btn bg-red-100 dark:bg-red-900 text-red-600 dark:text-red-300 p-2 rounded-xl ml-2 hover:bg-red-200">🏠</button>
+        </div>
+    </div>
+
+    <!-- CUSTOM MODAL COMPONENT (Replacing alert/confirm) -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-black bg-opacity-60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-gray-800 rounded-3xl p-6 max-w-sm w-full text-center shadow-2xl zoom-in transform">
+            <div id="modal-icon" class="text-6xl mb-4">ℹ️</div>
+            <h3 id="modal-title" class="text-2xl font-bold mb-2 text-gray-800 dark:text-white">Judul</h3>
+            <p id="modal-desc" class="text-gray-600 dark:text-gray-300 mb-6 text-lg">Pesan deskripsi.</p>
+            <div id="modal-buttons" class="flex space-x-3 justify-center">
+                <!-- Buttons injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- VICTORY / LEVEL UP SCREEN -->
+    <div id="screen-victory" class="screen hidden fixed inset-0 z-40 bg-blue-500 bg-opacity-95 flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-8 max-w-md w-full text-center slide-up">
+            <div class="text-7xl mb-4 animate-bounce">🏆</div>
+            <h2 class="text-4xl font-black text-yellow-400 drop-shadow-md mb-2" id="victory-title">LEVEL SELESAI!</h2>
+            <p class="text-white text-lg mb-6" id="victory-desc">Kerja bagus, petualang!</p>
+            
+            <div class="bg-white bg-opacity-20 rounded-xl p-4 mb-6">
+                <div class="text-white font-bold text-sm">Skor Saat Ini</div>
+                <div class="text-4xl font-black text-white" id="victory-score">150</div>
+            </div>
+
+            <button onclick="nextLevelProcess()" id="btn-next-level" class="btn bg-yellow-400 text-blue-900 font-bold py-4 px-8 rounded-full shadow-xl hover:bg-yellow-300 w-full text-xl border-b-4 border-yellow-600">
+                Lanjut Level Berikutnya ➡️
+            </button>
+        </div>
+    </div>
+
+
+    <script>
+        /* ==========================================================================
+           AUDIO ENGINE (Web Audio API - 100% Offline, no external URLs)
+           ========================================================================== */
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        let audioCtx;
+        let isMusicOn = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function playSound(type) {
+            if (!isMusicOn) return;
+            initAudio();
+            
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            
+            const now = audioCtx.currentTime;
+            
+            if (type === 'click') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(600, now);
+                osc.frequency.exponentialRampToValueAtTime(800, now + 0.1);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+                osc.start(now);
+                osc.stop(now + 0.1);
+            } else if (type === 'correct') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(400, now);
+                osc.frequency.setValueAtTime(600, now + 0.1);
+                osc.frequency.setValueAtTime(1000, now + 0.2);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.4);
+                osc.start(now);
+                osc.stop(now + 0.4);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.exponentialRampToValueAtTime(100, now + 0.3);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.3);
+                osc.start(now);
+                osc.stop(now + 0.3);
+            } else if (type === 'win') {
+                osc.type = 'square';
+                // Simple arpeggio
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => {
+                    osc.frequency.setValueAtTime(freq, now + i*0.15);
+                });
+                gainNode.gain.setValueAtTime(0.2, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 0.8);
+                osc.start(now);
+                osc.stop(now + 0.8);
+            } else if (type === 'gameover') {
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(300, now);
+                osc.frequency.linearRampToValueAtTime(50, now + 1);
+                gainNode.gain.setValueAtTime(0.3, now);
+                gainNode.gain.linearRampToValueAtTime(0, now + 1);
+                osc.start(now);
+                osc.stop(now + 1);
+            }
+        }
+
+        function toggleMusicBtn() {
+            isMusicOn = !isMusicOn;
+            document.getElementById('btn-music-main').innerText = isMusicOn ? "🎵 Musik ON" : "🔇 Musik OFF";
+            playSound('click');
+        }
+
+        /* ==========================================================================
+           STATE MANAGEMENT & VARIABLES
+           ========================================================================== */
+        const TOTAL_LEVELS = 7;
+        const QUESTIONS_PER_LEVEL = 3; 
+        const TIME_LIMIT = 30; // seconds
+
+        let gameState = {
+            level: 1,
+            score: 0,
+            lives: 3,
+            questionIndex: 0,
+            questions: [],
+            timer: TIME_LIMIT,
+            timerInterval: null,
+            isPaused: false,
+            currentQuestion: null,
+            streak: 0
+        };
+
+        let statsData = JSON.parse(localStorage.getItem('peluang_stats')) || {
+            totalGames: 0,
+            correct: 0,
+            wrong: 0,
+            history: [],
+            highscores: []
+        };
+
+        const levelInfo = [
+            { title: "Level 1: Kenali Peluang", desc: "Dasar titik sampel koin & dadu." },
+            { title: "Level 2: Ruang Sampel", desc: "Menghitung total kemungkinan." },
+            { title: "Level 3: Putar Roda", desc: "Peluang pada roda warna." },
+            { title: "Level 4: Lempar Dadu", desc: "Peluang kejadian dadu." },
+            { title: "Level 5: Kartu Misteri", desc: "Peluang mengambil benda acak." },
+            { title: "Level 6: Misi Bola", desc: "Pemecahan masalah dalam kantong." },
+            { title: "Level 7: Boss Level (HOTS)", desc: "Peluang kompleks & kombinasi." }
+        ];
+
+
+        /* ==========================================================================
+           UI NAVIGATION & UTILS
+           ========================================================================== */
+        function showScreen(screenId) {
+            playSound('click');
+            document.querySelectorAll('.screen').forEach(s => {
+                if(!s.classList.contains('hidden')) s.classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function toggleDarkMode() {
+            playSound('click');
+            document.documentElement.classList.toggle('dark');
+        }
+
+        function toggleFullScreen() {
+            playSound('click');
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(err => {
+                    console.log(`Error attempting to enable fullscreen: ${err.message}`);
+                });
+            } else {
+                document.exitFullscreen();
+            }
+        }
+
+        // Custom Modal
+        function showModal(title, desc, icon, buttonsHTML) {
+            const modal = document.getElementById('custom-modal');
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-desc').innerHTML = desc;
+            document.getElementById('modal-icon').innerText = icon;
+            document.getElementById('modal-buttons').innerHTML = buttonsHTML;
+            modal.classList.remove('hidden');
+        }
+        function hideModal() {
+            document.getElementById('custom-modal').classList.add('hidden');
+        }
+
+        // Mascot Helper
+        function setMascot(text, emotion = '🤖') {
+            document.getElementById('mascot-text').innerHTML = text;
+            document.getElementById('mascot-face').innerText = emotion;
+        }
+
+        // Utilities for Math
+        function gcd(a, b) { return b ? gcd(b, a % b) : a; }
+        function simplifyFraction(num, den) {
+            const common = gcd(num, den);
+            return { n: num/common, d: den/common };
+        }
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+            return array;
+        }
+
+
+        /* ==========================================================================
+           PROCEDURAL QUESTION GENERATOR
+           ========================================================================== */
+        
+        // Factory for generating specific question types
+        const QGen = {
+            // Level 1: Basic Sample Space
+            l1_basic: () => {
+                const types = [
+                    { item: "sebuah koin", space: 2, icon: "🪙" },
+                    { item: "sebuah dadu", space: 6, icon: "🎲" },
+                    { item: "dua koin sekaligus", space: 4, icon: "🪙🪙" }
+                ];
+                let t = types[Math.floor(Math.random()*types.length)];
+                let w = Math.floor(Math.random() * 5) + 3; // Random wrong answers
+                let opts = shuffleArray([t.space, t.space + 1, t.space - 1 > 0 ? t.space-1 : t.space+2, w]);
+                opts = [...new Set(opts)]; // Ensure unique
+                while(opts.length < 4) opts.push(Math.floor(Math.random()*10)+1);
+                
+                return {
+                    q: `Jika ${t.item} dilempar satu kali, ada berapa banyak semua kemungkinan hasil yang bisa terjadi (Ruang Sampel)?`,
+                    options: opts.map(String),
+                    ans: String(t.space),
+                    mediaHtml: t.icon,
+                    exp: `Ruang sampel ${t.item} adalah ${t.space}.`
+                };
+            },
+
+            // Level 2: Identifying events
+            l2_events: () => {
+                const qTypes = [
+                    { q: "Berapa banyak titik sampel munculnya mata dadu bilangan ganjil pada pelemparan satu dadu?", a: "3", o: ["1","2","3","4"], m:"🎲 (1,3,5)" },
+                    { q: "Berapa banyak titik sampel munculnya mata dadu lebih dari 4?", a: "2", o: ["1","2","3","4"], m:"🎲 (5,6)" },
+                    { q: "Pada pelemparan satu koin, berapa peluang munculnya sisi Angka?", a: "1/2", o: ["1/2", "1", "2", "1/4"], m:"🪙" },
+                    { q: "Banyak anggota ruang sampel dari pemilihan satu huruf pada kata 'MATEMATIKA' adalah...", a: "10", o: ["10", "6", "8", "9"], m:"🔤" }
+                ];
+                let t = qTypes[Math.floor(Math.random()*qTypes.length)];
+                return { q: t.q, options: shuffleArray([...t.o]), ans: t.a, mediaHtml: t.m, exp: `Jawaban yang benar adalah ${t.a}.` };
+            },
+
+            // Level 3: Spinner
+            l3_spinner: () => {
+                const colors = ['Merah', 'Biru', 'Kuning', 'Hijau'];
+                const count = Math.floor(Math.random() * 3) + 4; // 4 to 6 slices
+                let slices = [];
+                for(let i=0; i<count; i++) slices.push(colors[Math.floor(Math.random()*colors.length)]);
+                
+                // Count frequency
+                let freq = {};
+                slices.forEach(c => freq[c] = (freq[c] || 0) + 1);
+                
+                // Pick a target color that exists
+                let targetColor = Object.keys(freq)[Math.floor(Math.random()*Object.keys(freq).length)];
+                let targetCount = freq[targetColor];
+                
+                let ansFraction = `${targetCount}/${count}`;
+                
+                // Generate wrong fractions
+                let opts = [ansFraction];
+                while(opts.length < 4) {
+                    let wTop = Math.floor(Math.random()*count)+1;
+                    let wBot = count;
+                    let str = `${wTop}/${wBot}`;
+                    if(!opts.includes(str)) opts.push(str);
+                }
+
+                return {
+                    q: `Roda berputar di atas dibagi menjadi ${count} bagian. Berapa peluang jarum berhenti di warna <b>${targetColor}</b>?`,
+                    options: shuffleArray(opts),
+                    ans: ansFraction,
+                    canvasType: 'spinner',
+                    canvasData: slices,
+                    exp: `Ada ${targetCount} bagian ${targetColor} dari total ${count} bagian.`
+                };
+            },
+
+            // Level 4: Dice Event Probability
+            l4_dice: () => {
+                const events = [
+                    { name: "bilangan genap", valid: [2,4,6], count: 3 },
+                    { name: "bilangan prima", valid: [2,3,5], count: 3 },
+                    { name: "bilangan kurang dari 3", valid: [1,2], count: 2 },
+                    { name: "mata dadu 5", valid: [5], count: 1 }
+                ];
+                let ev = events[Math.floor(Math.random()*events.length)];
+                let ans = `${ev.count}/6`;
+                let opts = [ans, "1/6", "2/6", "3/6", "4/6"].filter((v, i, a) => a.indexOf(v) === i);
+                if(opts.length > 4) opts.length = 4;
+                if(!opts.includes(ans)) opts[0] = ans; // ensure answer is there
+                
+                return {
+                    q: `Sebuah dadu dilempar satu kali. Peluang muncul mata dadu <b>${ev.name}</b> adalah...`,
+                    options: shuffleArray(opts),
+                    ans: ans,
+                    canvasType: 'dice',
+                    canvasData: ev.valid[0], // just to show a relevant dice face
+                    exp: `Angka ${ev.name} ada ${ev.count} buah dari 6 sisi dadu.`
+                };
+            },
+
+            // Level 5: Cards / Items
+            l5_cards: () => {
+                const items = ["🍎", "🚗", "🐱", "⭐", "❤️"];
+                let total = Math.floor(Math.random() * 4) + 5; // 5 to 8 items
+                let bag = [];
+                for(let i=0; i<total; i++) bag.push(items[Math.floor(Math.random()*items.length)]);
+                
+                let freq = {};
+                bag.forEach(c => freq[c] = (freq[c] || 0) + 1);
+                
+                let target = Object.keys(freq)[Math.floor(Math.random()*Object.keys(freq).length)];
+                let targetCount = freq[target];
+                
+                let ans = `${targetCount}/${total}`;
+                let opts = [ans];
+                while(opts.length < 4) {
+                    let w = `${Math.floor(Math.random()*total)+1}/${total}`;
+                    if(!opts.includes(w)) opts.push(w);
+                }
+
+                return {
+                    q: `Jika kamu mengambil satu benda secara acak dengan mata tertutup, berapa peluang mendapatkan <b>${target}</b>?`,
+                    options: shuffleArray(opts),
+                    ans: ans,
+                    mediaHtml: bag.join(" "),
+                    exp: `Terdapat ${targetCount} buah ${target} dari total ${total} benda.`
+                };
+            },
+
+            // Level 6: Word Problems (Balls in a box)
+            l6_word: () => {
+                let r = Math.floor(Math.random()*5)+2; // Red 2-6
+                let b = Math.floor(Math.random()*4)+2; // Blue 2-5
+                let g = Math.floor(Math.random()*3)+2; // Green 2-4
+                let total = r + b + g;
+                
+                const questions = [
+                    { t: "merah", c: r },
+                    { t: "biru", c: b },
+                    { t: "hijau", c: g },
+                    { t: "bukan merah", c: total - r }
+                ];
+                let ev = questions[Math.floor(Math.random()*questions.length)];
+                
+                let ans = `${ev.c}/${total}`;
+                let opts = [ans];
+                while(opts.length < 4) {
+                    let w = `${Math.floor(Math.random()*(total-1))+1}/${total}`;
+                    if(!opts.includes(w)) opts.push(w);
+                }
+
+                return {
+                    q: `Dalam sebuah kantong terdapat ${r} bola merah, ${b} bola biru, dan ${g} bola hijau. Jika diambil satu bola secara acak, peluang terambilnya bola <b>${ev.t}</b> adalah...`,
+                    options: shuffleArray(opts),
+                    ans: ans,
+                    mediaHtml: `🔴x${r} 🔵x${b} 🟢x${g}`,
+                    exp: `Total bola = ${total}. Bola ${ev.t} = ${ev.c}. Jadi peluangnya ${ev.c}/${total}.`
+                };
+            },
+
+            // Level 7: HOTS (2 Dice or Complex logic)
+            l7_hots: () => {
+                const sums = [
+                    { s: 7, count: 6 }, // (1,6),(2,5),(3,4),(4,3),(5,2),(6,1)
+                    { s: 10, count: 3 }, // (4,6),(5,5),(6,4)
+                    { s: 2, count: 1 },
+                    { s: 12, count: 1 }
+                ];
+                let ev = sums[Math.floor(Math.random()*sums.length)];
+                
+                let ans = `${ev.count}/36`;
+                let opts = [ans];
+                while(opts.length < 4) {
+                    let w = `${Math.floor(Math.random()*10)+1}/36`;
+                    if(!opts.includes(w)) opts.push(w);
+                }
+
+                return {
+                    q: `(HOTS) Dua buah dadu dilempar bersamaan. Berapa peluang munculnya jumlah mata dadu sama dengan <b>${ev.s}</b>?`,
+                    options: shuffleArray(opts),
+                    ans: ans,
+                    mediaHtml: "🎲🎲",
+                    exp: `Ruang sampel 2 dadu = 36. Pasangan jumlah ${ev.s} ada ${ev.count} buah.`
+                };
+            }
+        };
+
+        function generateQuestionsForLevel(level) {
+            let qs = [];
+            let generator;
+            switch(level) {
+                case 1: generator = QGen.l1_basic; break;
+                case 2: generator = QGen.l2_events; break;
+                case 3: generator = QGen.l3_spinner; break;
+                case 4: generator = QGen.l4_dice; break;
+                case 5: generator = QGen.l5_cards; break;
+                case 6: generator = QGen.l6_word; break;
+                case 7: generator = QGen.l7_hots; break;
+                default: generator = QGen.l1_basic;
+            }
+            for(let i=0; i<QUESTIONS_PER_LEVEL; i++) {
+                qs.push(generator());
+            }
+            return qs;
+        }
+
+
+        /* ==========================================================================
+           GAME LOGIC & LOOP
+           ========================================================================== */
+        
+        function startGame() {
+            gameState.level = 1;
+            gameState.score = 0;
+            gameState.lives = 3;
+            gameState.streak = 0;
+            gameState.isPaused = false;
+            
+            showScreen('screen-game');
+            startLevelPhase();
+            playSound('click');
+        }
+
+        function startLevelPhase() {
+            gameState.questions = generateQuestionsForLevel(gameState.level);
+            gameState.questionIndex = 0;
+            
+            // Update UI 
+            document.getElementById('ui-level').innerText = gameState.level;
+            document.getElementById('ui-score').innerText = gameState.score;
+            document.getElementById('game-level-title').innerText = levelInfo[gameState.level-1].title;
+            
+            // Update global progress
+            const progress = ((gameState.level - 1) / TOTAL_LEVELS) * 100;
+            document.getElementById('ui-progress').style.width = `${progress}%`;
+            
+            updateLivesUI();
+            
+            // Modal Intro Level
+            showModal(
+                `Masuk ${levelInfo[gameState.level-1].title}`,
+                levelInfo[gameState.level-1].desc,
+                '🚪',
+                `<button onclick="hideModal(); loadQuestion();" class="btn bg-primary text-white py-2 px-6 rounded-xl font-bold">Mulai Level</button>`
+            );
+        }
+
+        function loadQuestion() {
+            if (gameState.questionIndex >= gameState.questions.length) {
+                levelComplete();
+                return;
+            }
+            
+            const q = gameState.questions[gameState.questionIndex];
+            gameState.currentQuestion = q;
+            
+            // Render Text
+            document.getElementById('game-question').innerHTML = q.q;
+            
+            // Render Media
+            const canvas = document.getElementById('game-canvas');
+            const htmlMedia = document.getElementById('game-html-media');
+            canvas.classList.add('hidden');
+            htmlMedia.classList.add('hidden');
+            htmlMedia.innerHTML = '';
+
+            if (q.canvasType === 'spinner') {
+                canvas.classList.remove('hidden');
+                drawSpinner(canvas, q.canvasData);
+            } else if (q.canvasType === 'dice') {
+                canvas.classList.remove('hidden');
+                drawDice(canvas, q.canvasData);
+            } else if (q.mediaHtml) {
+                htmlMedia.classList.remove('hidden');
+                htmlMedia.innerHTML = q.mediaHtml;
+            }
+
+            // Render Options
+            const optsContainer = document.getElementById('game-options');
+            optsContainer.innerHTML = '';
+            q.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "card bg-white dark:bg-gray-800 text-gray-800 dark:text-white font-bold text-xl py-4 rounded-2xl border-4 border-gray-200 dark:border-gray-600 hover:border-primary dark:hover:border-primary shadow-sm";
+                btn.innerHTML = opt;
+                btn.onclick = () => checkAnswer(opt, btn);
+                optsContainer.appendChild(btn);
+            });
+
+            // Reset Timer
+            gameState.timer = gameState.level === 7 ? 20 : TIME_LIMIT; // Faster on Boss level
+            updateTimerUI();
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(timerTick, 1000);
+            
+            setMascot("Ayo pilih jawaban yang tepat!", "🤔");
+            
+            // Animation reset
+            const card = document.getElementById('game-card');
+            card.classList.remove('zoom-in');
+            void card.offsetWidth; // trigger reflow
+            card.classList.add('zoom-in');
+        }
+
+        function timerTick() {
+            if (gameState.isPaused) return;
+            
+            gameState.timer--;
+            updateTimerUI();
+            
+            if (gameState.timer <= 0) {
+                clearInterval(gameState.timerInterval);
+                handleWrongAnswer("Waktu Habis!");
+            }
+        }
+
+        function updateTimerUI() {
+            const maxTime = gameState.level === 7 ? 20 : TIME_LIMIT;
+            const pct = (gameState.timer / maxTime) * 100;
+            const bar = document.getElementById('ui-timer-bar');
+            bar.style.width = `${pct}%`;
+            document.getElementById('ui-timer-text').innerText = `${gameState.timer}s`;
+            
+            if(pct < 30) bar.className = "bg-danger h-3 rounded-full transition-all ease-linear animate-pulse";
+            else if(pct < 60) bar.className = "bg-secondary h-3 rounded-full transition-all ease-linear";
+            else bar.className = "bg-primary h-3 rounded-full transition-all ease-linear";
+        }
+
+        function checkAnswer(selectedOpt, btnElement) {
+            clearInterval(gameState.timerInterval);
+            const q = gameState.currentQuestion;
+            const isCorrect = (selectedOpt === q.ans);
+            
+            const allBtns = document.getElementById('game-options').querySelectorAll('button');
+            allBtns.forEach(b => b.disabled = true);
+
+            if (isCorrect) {
+                playSound('correct');
+                btnElement.classList.remove('border-gray-200', 'hover:border-primary');
+                btnElement.classList.add('bg-success', 'text-white', 'border-green-600', 'scale-105');
+                
+                let pts = 10;
+                let msg = "Benar!";
+                
+                // Fast bonus
+                const maxTime = gameState.level === 7 ? 20 : TIME_LIMIT;
+                if (gameState.timer > maxTime - 10) {
+                    pts += 5;
+                    msg = "Cepat & Tepat! Bonus +5";
+                }
+                
+                // Combo bonus
+                gameState.streak++;
+                if (gameState.streak >= 3) {
+                    pts += 2;
+                    msg += " Combo +2!";
+                }
+
+                gameState.score += pts;
+                document.getElementById('ui-score').innerText = gameState.score;
+                setMascot(msg, "😍");
+                statsData.correct++;
+                
+                setTimeout(() => {
+                    gameState.questionIndex++;
+                    loadQuestion();
+                }, 1500);
+
+            } else {
+                handleWrongAnswer("Salah!", btnElement);
+            }
+        }
+
+        function handleWrongAnswer(reason, btnElement = null) {
+            playSound('wrong');
+            gameState.streak = 0;
+            gameState.lives--;
+            updateLivesUI();
+            statsData.wrong++;
+            
+            if (btnElement) {
+                btnElement.classList.remove('border-gray-200');
+                btnElement.classList.add('bg-danger', 'text-white', 'border-red-600', 'shake-err');
+            }
+            
+            const q = gameState.currentQuestion;
+            setMascot(`Oh tidak, ${reason} <br><span class="text-xs font-normal">${q.exp}</span>`, "😭");
+            
+            if (gameState.lives <= 0) {
+                setTimeout(gameOver, 2000);
+            } else {
+                setTimeout(() => {
+                    gameState.questionIndex++;
+                    loadQuestion();
+                }, 3000); // give time to read explanation
+            }
+        }
+
+        function updateLivesUI() {
+            let hearts = "";
+            for(let i=0; i<3; i++) {
+                hearts += i < gameState.lives ? "❤️ " : "🖤 ";
+            }
+            document.getElementById('ui-lives').innerText = hearts;
+        }
+
+        /* ==========================================================================
+           LEVEL UP, GAME OVER, & CANVAS RENDERING
+           ========================================================================== */
+
+        function levelComplete() {
+            playSound('win');
+            fireConfetti();
+            document.getElementById('screen-victory').classList.remove('hidden');
+            document.getElementById('victory-title').innerText = gameState.level === TOTAL_LEVELS ? "MISI SELESAI!" : "LEVEL SELESAI!";
+            document.getElementById('victory-score').innerText = gameState.score;
+            
+            if (gameState.level === TOTAL_LEVELS) {
+                document.getElementById('btn-next-level').innerText = "Lihat Hasil Akhir";
+            }
+        }
+
+        function nextLevelProcess() {
+            document.getElementById('screen-victory').classList.add('hidden');
+            stopConfetti();
+            
+            if (gameState.level >= TOTAL_LEVELS) {
+                gameWin();
+            } else {
+                gameState.level++;
+                startLevelPhase();
+            }
+        }
+
+        function gameOver() {
+            playSound('gameover');
+            saveGameStats();
+            showModal(
+                "Game Over!",
+                `Nyawa kamu habis.<br>Skor Akhir: <b>${gameState.score}</b><br>Level Tercapai: <b>${gameState.level}</b>`,
+                "💀",
+                `<button onclick="hideModal(); showScreen('screen-menu');" class="btn bg-gray-500 text-white py-2 px-6 rounded-xl font-bold mr-2">Menu Utama</button>
+                 <button onclick="hideModal(); startGame();" class="btn bg-primary text-white py-2 px-6 rounded-xl font-bold">Main Lagi</button>`
+            );
+        }
+
+        function gameWin() {
+            saveGameStats();
+            showModal(
+                "Luar Biasa!",
+                `Kamu berhasil menamatkan semua level!<br>Piala Emas untukmu! 🏆<br>Skor Akhir: <b>${gameState.score}</b>`,
+                "👑",
+                `<button onclick="hideModal(); showScreen('screen-menu');" class="btn bg-success text-white py-2 px-6 rounded-xl font-bold">Kembali ke Menu</button>`
+            );
+        }
+
+        function togglePause() {
+            gameState.isPaused = !gameState.isPaused;
+            playSound('click');
+            if(gameState.isPaused) {
+                showModal("Sedang Jeda", "Istirahat sejenak?", "⏸️", `<button onclick="hideModal(); togglePause();" class="btn bg-primary text-white py-2 px-6 rounded-xl font-bold">Lanjutkan</button>`);
+            }
+        }
+
+        function quitGamePrompt() {
+            gameState.isPaused = true;
+            showModal(
+                "Keluar Permainan?",
+                "Progres di level ini tidak akan disimpan.",
+                "⚠️",
+                `<button onclick="hideModal(); togglePause();" class="btn bg-gray-400 text-white py-2 px-4 rounded-xl mr-2">Batal</button>
+                 <button onclick="hideModal(); showScreen('screen-menu'); saveGameStats();" class="btn bg-danger text-white py-2 px-4 rounded-xl">Ya, Keluar</button>`
+            );
+        }
+
+        // CANVAS: Draw Spinner Wheel
+        function drawSpinner(canvas, slicesData) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = 200; canvas.height = 200;
+            const cx = canvas.width/2; const cy = canvas.height/2;
+            const radius = 90;
+            
+            const colorMap = {
+                'Merah': '#EF4444', 'Biru': '#3B82F6', 
+                'Kuning': '#FBBF24', 'Hijau': '#10B981'
+            };
+
+            ctx.clearRect(0,0, canvas.width, canvas.height);
+            const arcSize = (2 * Math.PI) / slicesData.length;
+            
+            let rotation = 0; // static for now, can animate if needed
+
+            for(let i=0; i<slicesData.length; i++) {
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                ctx.arc(cx, cy, radius, rotation, rotation + arcSize);
+                ctx.fillStyle = colorMap[slicesData[i]] || '#ccc';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#fff';
+                ctx.stroke();
+                
+                // Draw text slightly offset
+                ctx.save();
+                ctx.translate(cx, cy);
+                ctx.rotate(rotation + arcSize/2);
+                ctx.textAlign = "right";
+                ctx.fillStyle = "#fff";
+                ctx.font = "bold 12px sans-serif";
+                ctx.shadowColor = "rgba(0,0,0,0.5)";
+                ctx.shadowBlur = 4;
+                ctx.fillText(slicesData[i], radius - 10, 4);
+                ctx.restore();
+
+                rotation += arcSize;
+            }
+
+            // Draw center pin
+            ctx.beginPath();
+            ctx.arc(cx, cy, 10, 0, 2*Math.PI);
+            ctx.fillStyle = '#333';
+            ctx.fill();
+            
+            // Draw pointer
+            ctx.beginPath();
+            ctx.moveTo(cx + radius + 10, cy);
+            ctx.lineTo(cx + radius - 10, cy - 10);
+            ctx.lineTo(cx + radius - 10, cy + 10);
+            ctx.fillStyle = '#111';
+            ctx.fill();
+        }
+
+        // CANVAS: Draw Dice Face
+        function drawDice(canvas, number) {
+            const ctx = canvas.getContext('2d');
+            canvas.width = 100; canvas.height = 100;
+            
+            // Draw rounded rect background
+            ctx.fillStyle = '#fff';
+            ctx.shadowColor = 'rgba(0,0,0,0.2)';
+            ctx.shadowBlur = 10;
+            ctx.shadowOffsetY = 5;
+            
+            ctx.beginPath();
+            ctx.roundRect(10, 10, 80, 80, 15); // Requires modern browser, fallback needed for very old ones, but ok for HTML5
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = '#ddd';
+            ctx.stroke();
+            
+            ctx.shadowColor = 'transparent'; // reset
+
+            // Draw dots
+            ctx.fillStyle = '#111';
+            const dotSize = 8;
+            const positions = {
+                1: [[50,50]],
+                2: [[30,30], [70,70]],
+                3: [[30,30], [50,50], [70,70]],
+                4: [[30,30], [30,70], [70,30], [70,70]],
+                5: [[30,30], [30,70], [50,50], [70,30], [70,70]],
+                6: [[30,30], [30,50], [30,70], [70,30], [70,50], [70,70]]
+            };
+
+            const dots = positions[number] || positions[1];
+            dots.forEach(p => {
+                ctx.beginPath();
+                ctx.arc(p[0], p[1], dotSize, 0, 2*Math.PI);
+                ctx.fill();
+            });
+        }
+
+        /* ==========================================================================
+           DATA SAVING & TEACHER DASHBOARD
+           ========================================================================== */
+
+        function saveGameStats() {
+            statsData.totalGames++;
+            
+            const log = {
+                date: new Date().toLocaleString('id-ID'),
+                score: gameState.score,
+                level: gameState.level,
+                correct: statsData.correct,
+                wrong: statsData.wrong
+            };
+            statsData.history.unshift(log);
+            if(statsData.history.length > 50) statsData.history.pop(); // keep last 50
+            
+            // Update Highscore
+            statsData.highscores.push(gameState.score);
+            statsData.highscores.sort((a,b) => b - a);
+            statsData.highscores = statsData.highscores.slice(0, 5); // top 5
+            
+            localStorage.setItem('peluang_stats', JSON.stringify(statsData));
+            updateHighscoresUI();
+        }
+
+        function updateHighscoresUI() {
+            const list = document.getElementById('highscore-list');
+            list.innerHTML = '';
+            if(statsData.highscores.length === 0) {
+                list.innerHTML = '<li class="text-center text-gray-500">Belum ada data</li>';
+                return;
+            }
+            statsData.highscores.forEach((score, i) => {
+                const medals = ['🥇', '🥈', '🥉', '🏅', '🏅'];
+                list.innerHTML += `<li class="flex justify-between items-center bg-gray-100 dark:bg-gray-700 p-3 rounded-lg">
+                    <span>${medals[i]} Peringkat ${i+1}</span>
+                    <span class="font-black text-primary">${score} Poin</span>
+                </li>`;
+            });
+        }
+        // Init call
+        updateHighscoresUI();
+
+        function showDashboardLogin() {
+            playSound('click');
+            document.getElementById('teacher-password').value = '';
+            showScreen('screen-teacher-login');
+        }
+
+        function loginTeacher() {
+            playSound('click');
+            const pass = document.getElementById('teacher-password').value;
+            if (pass === 'guruhebat') {
+                renderDashboard();
+                showScreen('screen-teacher-dashboard');
+            } else {
+                showModal("Gagal", "Password salah!", "❌", `<button onclick="hideModal()" class="btn bg-danger text-white py-2 px-4 rounded-xl">Tutup</button>`);
+            }
+        }
+
+        function renderDashboard() {
+            document.getElementById('stat-total-games').innerText = statsData.totalGames;
+            document.getElementById('stat-correct').innerText = statsData.correct;
+            document.getElementById('stat-wrong').innerText = statsData.wrong;
+            
+            const totalAns = statsData.correct + statsData.wrong;
+            const pct = totalAns === 0 ? 0 : Math.round((statsData.correct / totalAns) * 100);
+            document.getElementById('stat-percentage').innerText = `${pct}%`;
+
+            const tbody = document.getElementById('teacher-log-table');
+            tbody.innerHTML = '';
+            statsData.history.forEach(log => {
+                tbody.innerHTML += `
+                    <tr class="border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700">
+                        <td class="p-2">${log.date}</td>
+                        <td class="p-2 font-bold text-primary">${log.score}</td>
+                        <td class="p-2">Level ${log.level}</td>
+                        <td class="p-2 text-xs"><span class="text-green-600">${log.correct}B</span> / <span class="text-red-600">${log.wrong}S</span></td>
+                    </tr>
+                `;
+            });
+        }
+
+        function resetMyData() {
+             showModal(
+                "Hapus Data?",
+                "Semua skor tinggi dan statistik akan dihapus.",
+                "⚠️",
+                `<button onclick="hideModal();" class="btn bg-gray-400 text-white py-2 px-4 rounded-xl mr-2">Batal</button>
+                 <button onclick="hideModal(); performReset();" class="btn bg-danger text-white py-2 px-4 rounded-xl">Ya, Hapus</button>`
+            );
+        }
+        function resetGlobalData() {
+            resetMyData();
+            showScreen('screen-menu');
+        }
+        function performReset() {
+            statsData = { totalGames: 0, correct: 0, wrong: 0, history: [], highscores: [] };
+            localStorage.setItem('peluang_stats', JSON.stringify(statsData));
+            updateHighscoresUI();
+            playSound('click');
+        }
+
+        function exportCSV() {
+            playSound('click');
+            if(statsData.history.length === 0) {
+                alert("Tidak ada data untuk diekspor"); return; // native alert fallback for simple sys msg
+            }
+            let csv = "Waktu Bermain,Skor Akhir,Level Tercapai,Total Benar,Total Salah\n";
+            statsData.history.forEach(r => {
+                csv += `"${r.date}",${r.score},${r.level},${r.correct},${r.wrong}\n`;
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement("a");
+            const url = URL.createObjectURL(blob);
+            link.setAttribute("href", url);
+            link.setAttribute("download", "Laporan_Game_Peluang.csv");
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        /* ==========================================================================
+           CONFETTI EFFECT ENGINE
+           ========================================================================== */
+        let confettiParticles = [];
+        let confettiAnimationId = null;
+        const confCanvas = document.getElementById('confetti-canvas');
+        const confCtx = confCanvas.getContext('2d');
+
+        function resizeConfettiCanvas() {
+            confCanvas.width = window.innerWidth;
+            confCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeConfettiCanvas);
+        resizeConfettiCanvas();
+
+        function fireConfetti() {
+            confettiParticles = [];
+            const colors = ['#EF4444', '#3B82F6', '#FBBF24', '#10B981', '#A855F7'];
+            for(let i=0; i<150; i++) {
+                confettiParticles.push({
+                    x: Math.random() * confCanvas.width,
+                    y: Math.random() * confCanvas.height - confCanvas.height,
+                    r: Math.random() * 6 + 2,
+                    dx: Math.random() * 4 - 2,
+                    dy: Math.random() * 5 + 2,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    tilt: Math.floor(Math.random() * 10) - 10,
+                    tiltAngle: 0,
+                    tiltAngleInc: (Math.random() * 0.07) + 0.05
+                });
+            }
+            if(!confettiAnimationId) renderConfetti();
+        }
+
+        function stopConfetti() {
+            confettiParticles = [];
+            if(confettiAnimationId) {
+                cancelAnimationFrame(confettiAnimationId);
+                confettiAnimationId = null;
+                confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+            }
+        }
+
+        function renderConfetti() {
+            confettiAnimationId = requestAnimationFrame(renderConfetti);
+            confCtx.clearRect(0, 0, confCanvas.width, confCanvas.height);
+            
+            confettiParticles.forEach((p, index) => {
+                p.tiltAngle += p.tiltAngleInc;
+                p.y += (Math.cos(p.tiltAngle) + p.dy + p.r / 2) / 2;
+                p.x += Math.sin(p.tiltAngle) * 2;
+                
+                confCtx.beginPath();
+                confCtx.lineWidth = p.r;
+                confCtx.strokeStyle = p.color;
+                confCtx.moveTo(p.x + p.tilt + p.r, p.y);
+                confCtx.lineTo(p.x + p.tilt, p.y + p.tilt + p.r);
+                confCtx.stroke();
+
+                if (p.y > confCanvas.height) {
+                    confettiParticles.splice(index, 1);
+                }
+            });
+            
+            if(confettiParticles.length === 0) {
+                cancelAnimationFrame(confettiAnimationId);
+                confettiAnimationId = null;
+            }
+        }
+
+        // Initialize display
+        document.addEventListener('DOMContentLoaded', () => {
+            // Apply dark mode if system prefers it natively, otherwise rely on manual toggle
+            if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+               // document.documentElement.classList.add('dark'); // Optional auto-dark
+            }
+        });
+
+    </script>
+</body>
+</html>
